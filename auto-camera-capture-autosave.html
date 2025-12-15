@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Camera Capture - Auto Save</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .camera-section {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        #video {
+            width: 100%;
+            max-width: 640px;
+            height: auto;
+            border-radius: 15px;
+            display: block;
+            margin: 0 auto;
+            background: #000;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .settings {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .setting-group {
+            margin-bottom: 15px;
+        }
+
+        .setting-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .status.info {
+            background: #e3f2fd;
+            color: #1976d2;
+            display: block;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #388e3c;
+            display: block;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #d32f2f;
+            display: block;
+        }
+
+        .status.warning {
+            background: #fff3e0;
+            color: #f57c00;
+            display: block;
+        }
+
+        .download-info {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .download-info h3 {
+            color: #2e7d32;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .download-info p {
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .download-info .path {
+            background: #fff;
+            padding: 8px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #333;
+            margin-top: 8px;
+        }
+
+        .countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 120px;
+            color: white;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+            display: none;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.1);
+            }
+        }
+
+        .photo-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .photo-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            aspect-ratio: 4/3;
+        }
+
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-item .delete-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(211, 47, 47, 0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            padding: 0;
+        }
+
+        .photo-item .download-badge {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            background: rgba(76, 175, 80, 0.9);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .photo-counter {
+            text-align: center;
+            color: #666;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .auto-capture-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            display: none;
+            animation: blink 1s infinite;
+            z-index: 1000;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .download-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            display: none;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📷 Auto Camera Capture - Auto Save</h1>
+        <p class="subtitle">Photos automatically save to your laptop after capture</p>
+
+        <div id="status" class="status"></div>
+
+        <div class="download-info">
+            <h3>💾 Photo Storage Location</h3>
+            <p><strong>Windows:</strong> C:\Users\YourName\Downloads\</p>
+            <p><strong>Mac:</strong> /Users/YourName/Downloads/</p>
+            <p><strong>Linux:</strong> /home/YourName/Downloads/</p>
+            <p style="margin-top: 10px;">📁 <strong>File naming:</strong></p>
+            <div class="path">photo_[timestamp]_[number].jpg</div>
+            <p style="margin-top: 10px; font-size: 12px; color: #666;">
+                ✓ Photos auto-download immediately after capture<br>
+                ✓ Check your browser's download folder or notification
+            </p>
+        </div>
+
+        <div class="settings">
+            <div class="setting-group">
+                <label for="filePrefix">File Name Prefix:</label>
+                <input type="text" id="filePrefix" value="photo" placeholder="e.g., selfie, passport">
+            </div>
+            <div class="setting-group">
+                <label for="delay">Capture Delay (seconds):</label>
+                <input type="number" id="delay" min="1" max="60" value="5">
+            </div>
+            <div class="setting-group">
+                <label for="photoCount">Number of Photos:</label>
+                <input type="number" id="photoCount" min="1" max="50" value="5">
+            </div>
+            <div class="setting-group">
+                <label for="interval">Interval Between Photos (seconds):</label>
+                <input type="number" id="interval" min="1" max="60" value="3">
+            </div>
+            <div class="setting-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoDownload" checked>
+                    <label for="autoDownload">Auto-download photos immediately after capture</label>
+                </div>
+            </div>
+            <div class="setting-group">
+                <label for="cameraSelect">Select Camera:</label>
+                <select id="cameraSelect">
+                    <option value="">Loading cameras...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="camera-section">
+            <div id="countdown" class="countdown"></div>
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn">Start Camera</button>
+            <button id="captureBtn" disabled>Start Auto Capture</button>
+            <button id="stopBtn" disabled>Stop Capture</button>
+            <button id="downloadAllBtn" disabled>Download All (Manual)</button>
+            <button id="clearBtn" disabled>Clear Gallery</button>
+        </div>
+
+        <div class="photo-counter" id="photoCounter">Photos captured: 0 | Downloaded: 0</div>
+
+        <div id="photoGallery" class="photo-gallery"></div>
+    </div>
+
+    <div id="autoIndicator" class="auto-capture-indicator">
+        🔴 Auto Capturing...
+    </div>
+
+    <div id="downloadNotification" class="download-notification"></div>
+
+    <script>
+        // Global variables
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let capturedPhotos = [];
+        let isAutoCapturing = false;
+        let autoCaptureInterval = null;
+        let countdownInterval = null;
+        let photosCaptured = 0;
+        let photosDownloaded = 0;
+        let totalPhotosToCapture = 0;
+
+        // DOM elements
+        const startBtn = document.getElementById('startBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const statusDiv = document.getElementById('status');
+        const photoGallery = document.getElementById('photoGallery');
+        const photoCounter = document.getElementById('photoCounter');
+        const countdownDiv = document.getElementById('countdown');
+        const autoIndicator = document.getElementById('autoIndicator');
+        const downloadNotification = document.getElementById('downloadNotification');
+        const cameraSelect = document.getElementById('cameraSelect');
+        const autoDownloadCheckbox = document.getElementById('autoDownload');
+        const filePrefixInput = document.getElementById('filePrefix');
+
+        // Status message helper
+        function showStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            
+            if (type === 'success' || type === 'warning') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // Show download notification
+        function showDownloadNotification(filename) {
+            downloadNotification.textContent = `✓ Downloaded: ${filename}`;
+            downloadNotification.style.display = 'block';
+            
+            setTimeout(() => {
+                downloadNotification.style.display = 'none';
+            }, 3000);
+        }
+
+        // Get available cameras
+        async function getCameras() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                
+                cameraSelect.innerHTML = '';
+                
+                if (videoDevices.length === 0) {
+                    cameraSelect.innerHTML = '<option value="">No cameras found</option>';
+                    showStatus('No cameras detected on your device', 'error');
+                    return;
+                }
+
+                videoDevices.forEach((device, index) => {
+                    const option = document.createElement('option');
+                    option.value = device.deviceId;
+                    option.text = device.label || `Camera ${index + 1}`;
+                    cameraSelect.appendChild(option);
+                });
+
+                showStatus(`${videoDevices.length} camera(s) detected`, 'success');
+            } catch (error) {
+                console.error('Error getting cameras:', error);
+                showStatus('Error detecting cameras: ' + error.message, 'error');
+            }
+        }
+
+        // Start camera
+        async function startCamera() {
+            try {
+                // Stop existing stream if any
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+
+                const selectedCamera = cameraSelect.value;
+                const constraints = {
+                    video: selectedCamera ? 
+                        { deviceId: { exact: selectedCamera }, width: { ideal: 1920 }, height: { ideal: 1080 } } : 
+                        { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                };
+
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+
+                // Wait for video to load
+                await new Promise((resolve) => {
+                    video.onloadedmetadata = () => {
+                        resolve();
+                    };
+                });
+
+                // Set canvas dimensions to match video
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+
+                showStatus('Camera started successfully! ✓', 'success');
+                
+                // Enable capture button
+                captureBtn.disabled = false;
+                startBtn.textContent = 'Restart Camera';
+
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                let errorMessage = 'Failed to access camera: ';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Permission denied. Please allow camera access in your browser settings.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No camera found on your device.';
+                } else if (error.name === 'NotReadableError') {
+                    errorMessage += 'Camera is already in use by another application.';
+                } else if (error.name === 'OverconstrainedError') {
+                    errorMessage += 'Selected camera not available. Trying default camera...';
+                    setTimeout(() => startCameraWithDefault(), 1000);
+                    return;
+                } else {
+                    errorMessage += error.message;
+                }
+                
+                showStatus(errorMessage, 'error');
+            }
+        }
+
+        async function startCameraWithDefault() {
+            try {
+                const constraints = {
+                    video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                };
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                
+                await new Promise((resolve) => {
+                    video.onloadedmetadata = () => resolve();
+                });
+
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                showStatus('Camera started with default settings ✓', 'success');
+                captureBtn.disabled = false;
+            } catch (error) {
+                showStatus('Failed to start camera: ' + error.message, 'error');
+            }
+        }
+
+        // Download photo immediately
+        function downloadPhoto(imageData, index) {
+            try {
+                const link = document.createElement('a');
+                const timestamp = Date.now();
+                const prefix = filePrefixInput.value.trim() || 'photo';
+                const filename = `${prefix}_${timestamp}_${index}.jpg`;
+                
+                link.download = filename;
+                link.href = imageData;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                photosDownloaded++;
+                showDownloadNotification(filename);
+                updateCounter();
+                
+                return true;
+            } catch (error) {
+                console.error('Error downloading photo:', error);
+                showStatus('Error auto-downloading photo: ' + error.message, 'warning');
+                return false;
+            }
+        }
+
+        // Capture single photo
+        function capturePhoto() {
+            try {
+                if (!stream) {
+                    showStatus('Please start the camera first', 'warning');
+                    return null;
+                }
+
+                // Draw current video frame to canvas
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Get image data
+                const imageData = canvas.toDataURL('image/jpeg', 0.95);
+                
+                // Add to captured photos array
+                const photoObj = {
+                    data: imageData,
+                    timestamp: new Date().toISOString(),
+                    downloaded: false
+                };
+                
+                capturedPhotos.push(photoObj);
+                photosCaptured++;
+
+                // Auto-download if enabled
+                if (autoDownloadCheckbox.checked) {
+                    const success = downloadPhoto(imageData, photosCaptured);
+                    if (success) {
+                        photoObj.downloaded = true;
+                    }
+                }
+                
+                // Update gallery
+                updateGallery();
+                
+                // Update counter
+                updateCounter();
+                
+                // Enable download and clear buttons
+                downloadAllBtn.disabled = false;
+                clearBtn.disabled = false;
+
+                return imageData;
+            } catch (error) {
+                console.error('Error capturing photo:', error);
+                showStatus('Error capturing photo: ' + error.message, 'error');
+                return null;
+            }
+        }
+
+        // Update counter
+        function updateCounter() {
+            photoCounter.textContent = `Photos captured: ${capturedPhotos.length} | Downloaded: ${photosDownloaded}`;
+        }
+
+        // Show countdown
+        function showCountdown(seconds) {
+            return new Promise((resolve) => {
+                let timeLeft = seconds;
+                countdownDiv.style.display = 'block';
+                countdownDiv.textContent = timeLeft;
+
+                countdownInterval = setInterval(() => {
+                    timeLeft--;
+                    if (timeLeft > 0) {
+                        countdownDiv.textContent = timeLeft;
+                    } else {
+                        countdownDiv.style.display = 'none';
+                        clearInterval(countdownInterval);
+                        resolve();
+                    }
+                }, 1000);
+            });
+        }
+
+        // Start auto capture
+        async function startAutoCapture() {
+            try {
+                if (!stream) {
+                    showStatus('Please start the camera first', 'warning');
+                    return;
+                }
+
+                isAutoCapturing = true;
+                photosCaptured = 0;
+                totalPhotosToCapture = parseInt(document.getElementById('photoCount').value);
+                const delay = parseInt(document.getElementById('delay').value);
+                const interval = parseInt(document.getElementById('interval').value);
+
+                // Disable settings and buttons
+                captureBtn.disabled = true;
+                stopBtn.disabled = false;
+                document.getElementById('delay').disabled = true;
+                document.getElementById('photoCount').disabled = true;
+                document.getElementById('interval').disabled = true;
+                cameraSelect.disabled = true;
+                filePrefixInput.disabled = true;
+
+                autoIndicator.style.display = 'block';
+
+                showStatus(`Starting auto capture in ${delay} seconds...`, 'info');
+
+                // Initial delay countdown
+                await showCountdown(delay);
+
+                // Capture first photo
+                capturePhoto();
+                showStatus(`Photo 1/${totalPhotosToCapture} captured & ${autoDownloadCheckbox.checked ? 'downloaded' : 'saved'}!`, 'success');
+
+                // Set up interval for remaining photos
+                if (totalPhotosToCapture > 1) {
+                    autoCaptureInterval = setInterval(async () => {
+                        if (photosCaptured >= totalPhotosToCapture) {
+                            stopAutoCapture();
+                            showStatus(`Auto capture complete! ${totalPhotosToCapture} photos ${autoDownloadCheckbox.checked ? 'downloaded to your laptop' : 'captured'}.`, 'success');
+                            return;
+                        }
+
+                        capturePhoto();
+                        showStatus(`Photo ${photosCaptured}/${totalPhotosToCapture} captured & ${autoDownloadCheckbox.checked ? 'downloaded' : 'saved'}!`, 'success');
+                    }, interval * 1000);
+                } else {
+                    stopAutoCapture();
+                    showStatus(`Auto capture complete! Photo ${autoDownloadCheckbox.checked ? 'downloaded to your laptop' : 'captured'}.`, 'success');
+                }
+
+            } catch (error) {
+                console.error('Error in auto capture:', error);
+                showStatus('Error during auto capture: ' + error.message, 'error');
+                stopAutoCapture();
+            }
+        }
+
+        // Stop auto capture
+        function stopAutoCapture() {
+            isAutoCapturing = false;
+            
+            if (autoCaptureInterval) {
+                clearInterval(autoCaptureInterval);
+                autoCaptureInterval = null;
+            }
+
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+
+            countdownDiv.style.display = 'none';
+            autoIndicator.style.display = 'none';
+
+            // Re-enable settings and buttons
+            captureBtn.disabled = false;
+            stopBtn.disabled = true;
+            document.getElementById('delay').disabled = false;
+            document.getElementById('photoCount').disabled = false;
+            document.getElementById('interval').disabled = false;
+            cameraSelect.disabled = false;
+            filePrefixInput.disabled = false;
+
+            if (photosCaptured > 0) {
+                showStatus(`Auto capture stopped. ${photosCaptured} photos captured, ${photosDownloaded} downloaded.`, 'info');
+            }
+        }
+
+        // Update photo gallery
+        function updateGallery() {
+            photoGallery.innerHTML = '';
+            
+            capturedPhotos.forEach((photo, index) => {
+                const photoItem = document.createElement('div');
+                photoItem.className = 'photo-item';
+                
+                const img = document.createElement('img');
+                img.src = photo.data;
+                img.alt = `Photo ${index + 1}`;
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.onclick = () => deletePhoto(index);
+                
+                photoItem.appendChild(img);
+                photoItem.appendChild(deleteBtn);
+                
+                if (photo.downloaded) {
+                    const badge = document.createElement('div');
+                    badge.className = 'download-badge';
+                    badge.textContent = '✓ Downloaded';
+                    photoItem.appendChild(badge);
+                }
+                
+                photoGallery.appendChild(photoItem);
+            });
+        }
+
+        // Delete single photo
+        function deletePhoto(index) {
+            const photo = capturedPhotos[index];
+            if (photo.downloaded) {
+                photosDownloaded--;
+            }
+            
+            capturedPhotos.splice(index, 1);
+            updateGallery();
+            updateCounter();
+            
+            if (capturedPhotos.length === 0) {
+                downloadAllBtn.disabled = true;
+                clearBtn.disabled = true;
+                photosDownloaded = 0;
+            }
+            
+            showStatus('Photo deleted from gallery', 'info');
+        }
+
+        // Download all photos (manual)
+        function downloadAllPhotos() {
+            if (capturedPhotos.length === 0) {
+                showStatus('No photos to download', 'warning');
+                return;
+            }
+
+            try {
+                let downloadCount = 0;
+                capturedPhotos.forEach((photo, index) => {
+                    if (!photo.downloaded) {
+                        const success = downloadPhoto(photo.data, Date.now() + index);
+                        if (success) {
+                            photo.downloaded = true;
+                            downloadCount++;
+                        }
+                    }
+                });
+
+                updateGallery();
+                
+                if (downloadCount > 0) {
+                    showStatus(`${downloadCount} photo(s) downloaded to your laptop!`, 'success');
+                } else {
+                    showStatus('All photos were already downloaded', 'info');
+                }
+            } catch (error) {
+                console.error('Error downloading photos:', error);
+                showStatus('Error downloading photos: ' + error.message, 'error');
+            }
+        }
+
+        // Clear all photos
+        function clearAllPhotos() {
+            if (confirm(`Are you sure you want to clear all ${capturedPhotos.length} photo(s) from the gallery? (Downloaded photos will remain in your Downloads folder)`)) {
+                capturedPhotos = [];
+                photosDownloaded = 0;
+                updateGallery();
+                updateCounter();
+                downloadAllBtn.disabled = true;
+                clearBtn.disabled = true;
+                showStatus('Gallery cleared (downloaded files are still in your Downloads folder)', 'info');
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startCamera);
+        captureBtn.addEventListener('click', startAutoCapture);
+        stopBtn.addEventListener('click', stopAutoCapture);
+        downloadAllBtn.addEventListener('click', downloadAllPhotos);
+        clearBtn.addEventListener('click', clearAllPhotos);
+        cameraSelect.addEventListener('change', () => {
+            if (stream) {
+                startCamera();
+            }
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+
+        // Check for camera support
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showStatus('Camera access is not supported in this browser. Please use a modern browser like Chrome, Firefox, or Edge.', 'error');
+            startBtn.disabled = true;
+        } else {
+            showStatus('Click "Start Camera" to begin. Photos will auto-download to your Downloads folder!', 'info');
+            getCameras();
+        }
+
+        // Request camera permissions and enumerate devices
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                stream.getTracks().forEach(track => track.stop());
+                return navigator.mediaDevices.enumerateDevices();
+            })
+            .then(() => getCameras())
+            .catch(error => {
+                console.error('Error requesting camera permissions:', error);
+            });
+    </script>
+</body>
+</html>
